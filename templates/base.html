@@ -1,0 +1,74 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>
+        {% block title %}Student Management System{% endblock %}
+    </title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">S</div>
+            <span>Student<span class="brand-light">Hub</span></span>
+        </div>
+
+        <p class="menu-label">MAIN MENU</p>
+
+        <a href="{{ url_for('index') }}" class="nav-link">
+            <span>▦</span> Dashboard
+        </a>
+
+        <a href="{{ url_for('add_student') }}" class="nav-link">
+            <span>＋</span> Add Student
+        </a>
+
+        <div class="sidebar-bottom">
+            <p>Student Management System</p>
+            <small>Version 1.0.0</small>
+        </div>
+
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div>
+                <h2>{% block page_heading %}Dashboard{% endblock %}</h2>
+                <p>Manage your student records efficiently.</p>
+            </div>
+
+            <div class="admin-badge">Administrator</div>
+
+        </header>
+
+        <section class="content">
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert {{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+
+        </section>
+
+    </main>
+
+</body>
+</html>

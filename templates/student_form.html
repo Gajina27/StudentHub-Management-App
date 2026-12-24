@@ -1,0 +1,100 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ title }} | StudentHub{% endblock %}
+{% block page_heading %}{{ title }}{% endblock %}
+
+{% block content %}
+
+<div class="form-card">
+
+    <div class="form-heading">
+        <h1>{{ title }}</h1>
+        <p>Enter the student information below.</p>
+    </div>
+
+    <form method="POST" class="student-form">
+
+        <div class="form-group">
+            <label>Full Name</label>
+
+            <input type="text"
+                   name="name"
+                   placeholder="Enter student name"
+                   value="{{ student.name if student else '' }}"
+                   required>
+        </div>
+
+        <div class="form-group">
+            <label>Email Address</label>
+
+            <input type="email"
+                   name="email"
+                   placeholder="student@example.com"
+                   value="{{ student.email if student else '' }}"
+                   required>
+        </div>
+
+        <div class="form-group">
+            <label>Department</label>
+
+            <select name="department" required>
+                <option value="">Select Department</option>
+
+                {% for dept in ['Information Technology', 'Computer Science', 'Electronics', 'Mechanical', 'Civil', 'Electrical'] %}
+
+                    <option value="{{ dept }}"
+                        {% if student and student.department == dept %}selected{% endif %}>
+                        {{ dept }}
+                    </option>
+
+                {% endfor %}
+
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Academic Year</label>
+
+            <select name="year" required>
+                <option value="">Select Year</option>
+
+                {% for y in range(1, 7) %}
+
+                    <option value="{{ y }}"
+                        {% if student and student.year == y %}selected{% endif %}>
+                        Year {{ y }}
+                    </option>
+
+                {% endfor %}
+
+            </select>
+        </div>
+
+        <div class="form-group full-width">
+            <label>Phone Number</label>
+
+            <input type="tel"
+                   name="phone"
+                   placeholder="Enter phone number"
+                   value="{{ student.phone if student else '' }}"
+                   required>
+        </div>
+
+        <div class="form-actions">
+
+            <button type="submit" class="primary-btn">
+                {{ 'Update Student' if student else 'Save Student' }}
+            </button>
+
+            <a href="{{ url_for('index') }}" class="cancel-btn">
+                Cancel
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
+{% endblock %}

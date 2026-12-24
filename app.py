@@ -1,6 +1,16 @@
-
-from flask import Flask, render_template, request, redirect, url_for, flash
+from flask import Flask, render_template, request, redirect, url_for, flash, Response, send_file
 import sqlite3
+import csv
+import io
+from datetime import date
+
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import landscape, A4
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.units import mm
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+from xml.sax.saxutils import escape
 
 app = Flask(__name__)
 app.secret_key = "student_management_secret_key"
@@ -45,10 +55,15 @@ def index():
             OR email LIKE ?
             OR department LIKE ?
             ORDER BY id DESC
-        """, (f"%{search}%", f"%{search}%", f"%{search}%")).fetchall()
+        """, (
+            f"%{search}%",
+            f"%{search}%",
+            f"%{search}%"
+        )).fetchall()
     else:
         students = conn.execute("""
-            SELECT * FROM students ORDER BY id DESC
+            SELECT * FROM students
+            ORDER BY id DESC
         """).fetchall()
 
     total = conn.execute(
@@ -59,6 +74,36 @@ def index():
         "SELECT COUNT(DISTINCT department) FROM students"
     ).fetchone()[0]
 
+    department_data = conn.execute("""
+        SELECT department, COUNT(*) AS student_count
+        FROM students
+        GROUP BY department
+        ORDER BY student_count DESC
+    """).fetchall()
+
+    department_labels = [
+        row["department"] for row in department_data
+    ]
+
+    department_counts = [
+        row["student_count"] for row in department_data
+    ]
+
+    year_data = conn.execute("""
+        SELECT year, COUNT(*) AS student_count
+        FROM students
+        GROUP BY year
+        ORDER BY year ASC
+    """).fetchall()
+
+    year_labels = [
+        "Year " + str(row["year"]) for row in year_data
+    ]
+
+    year_counts = [
+        row["student_count"] for row in year_data
+    ]
+
     conn.close()
 
     return render_template(
@@ -66,7 +111,207 @@ def index():
         students=students,
         total=total,
         departments=departments,
-        search=search
+        search=search,
+        department_labels=department_labels,
+        department_counts=department_counts,
+        year_labels=year_labels,
+        year_counts=year_counts
+    )
+
+
+# CSV EXPORT
+@app.route("/export-csv")
+def export_csv():
+
+    conn = get_db_connection()
+
+    students = conn.execute("""
+        SELECT id, name, email, department, year, phone
+        FROM students
+        ORDER BY id ASC
+    """).fetchall()
+
+    conn.close()
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+
+    writer.writerow([
+        "Student ID",
+        "Name",
+        "Email",
+        "Department",
+        "Year",
+        "Phone"
+    ])
+
+    for student in students:
+        writer.writerow([
+            student["id"],
+            student["name"],
+            student["email"],
+            student["department"],
+            student["year"],
+            student["phone"]
+        ])
+
+    csv_data = "\ufeff" + output.getvalue()
+
+    return Response(
+        csv_data,
+        mimetype="text/csv",
+        headers={
+            "Content-Disposition":
+                "attachment; filename=StudentHub_Students.csv"
+        }
+    )
+
+
+# PDF EXPORT
+@app.route("/export-pdf")
+def export_pdf():
+
+    conn = get_db_connection()
+
+    students = conn.execute("""
+        SELECT id, name, email, department, year, phone
+        FROM students
+        ORDER BY id ASC
+    """).fetchall()
+
+    total = len(students)
+
+    conn.close()
+
+    pdf_buffer = io.BytesIO()
+
+    document = SimpleDocTemplate(
+        pdf_buffer,
+        pagesize=landscape(A4),
+        rightMargin=15 * mm,
+        leftMargin=15 * mm,
+        topMargin=15 * mm,
+        bottomMargin=15 * mm
+    )
+
+    styles = getSampleStyleSheet()
+
+    title_style = ParagraphStyle(
+        "ReportTitle",
+        parent=styles["Title"],
+        fontSize=22,
+        textColor=colors.HexColor("#1e3a8a"),
+        alignment=TA_CENTER,
+        spaceAfter=8
+    )
+
+    subtitle_style = ParagraphStyle(
+        "ReportSubtitle",
+        parent=styles["Normal"],
+        fontSize=10,
+        textColor=colors.HexColor("#64748b"),
+        alignment=TA_CENTER,
+        spaceAfter=15
+    )
+
+    cell_style = ParagraphStyle(
+        "TableCell",
+        parent=styles["Normal"],
+        fontSize=8,
+        leading=11
+    )
+
+    story = []
+
+    story.append(Paragraph("StudentHub", title_style))
+    story.append(
+        Paragraph("Student Management System - Student Report", subtitle_style)
+    )
+
+    story.append(
+        Paragraph(
+            f"<b>Report Date:</b> {date.today().strftime('%d-%m-%Y')}",
+            styles["Normal"]
+        )
+    )
+
+    story.append(
+        Paragraph(f"<b>Total Students:</b> {total}", styles["Normal"])
+    )
+
+    story.append(Spacer(1, 15))
+
+    table_data = [[
+        "Student ID",
+        "Name",
+        "Email",
+        "Department",
+        "Year",
+        "Phone"
+    ]]
+
+    for student in students:
+        table_data.append([
+            str(student["id"]),
+            Paragraph(escape(str(student["name"])), cell_style),
+            Paragraph(escape(str(student["email"])), cell_style),
+            Paragraph(escape(str(student["department"])), cell_style),
+            str(student["year"]),
+            str(student["phone"])
+        ])
+
+    if total == 0:
+        table_data.append([
+            Paragraph("No student records available.", cell_style),
+            "",
+            "",
+            "",
+            "",
+            ""
+        ])
+
+    student_table = Table(
+        table_data,
+        colWidths=[
+            25 * mm,
+            40 * mm,
+            65 * mm,
+            40 * mm,
+            20 * mm,
+            35 * mm
+        ],
+        repeatRows=1
+    )
+
+    student_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1e3a8a")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, 0), 9),
+        ("ALIGN", (0, 0), (-1, 0), "CENTER"),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [
+            colors.white,
+            colors.HexColor("#eff6ff")
+        ]),
+        ("LEFTPADDING", (0, 0), (-1, -1), 7),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+        ("TOPPADDING", (0, 0), (-1, -1), 8),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 8)
+    ]))
+
+    story.append(student_table)
+
+    document.build(story)
+
+    pdf_buffer.seek(0)
+
+    return send_file(
+        pdf_buffer,
+        as_attachment=True,
+        download_name="StudentHub_Student_Report.pdf",
+        mimetype="application/pdf"
     )
 
 

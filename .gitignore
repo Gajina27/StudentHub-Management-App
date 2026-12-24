@@ -1,0 +1,7 @@
+venv/
+__pycache__/
+*.pyc
+.env
+students.db
+.DS_Store
+.vscode/

@@ -1,24 +1,60 @@
 
-from flask import Flask, render_template, request, redirect, url_for, flash, Response, send_file
+import os
 import sqlite3
 import csv
 import io
+
 from datetime import date
+from flask import (
+    Flask, render_template, request, redirect,
+    url_for, flash, Response, send_file
+)
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import landscape, A4
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.units import mm
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+from reportlab.platypus import (
+    SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+)
 from xml.sax.saxutils import escape
 
+
 app = Flask(__name__)
-app.secret_key = "student_management_secret_key"
 
-DATABASE = "students.db"
+app.secret_key = os.environ.get(
+    "SECRET_KEY",
+    "student_management_secret_key"
+)
+
+DATABASE = os.environ.get(
+    "DATABASE_PATH",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "students.db")
+)
 
 
+# DEPARTMENT OPTIONS
+DEPARTMENTS = [
+    "Information Technology",
+    "Computer Science",
+    "Electronics",
+    "Mechanical",
+    "Civil",
+    "Electrical"
+]
+
+
+# OLD DEPARTMENT NAMES TO NEW NAMES
+DEPARTMENT_MAPPING = {
+    "IT": "Information Technology",
+    "CSE": "Computer Science",
+    "ECE": "Electronics",
+    "EEE": "Electrical"
+}
+
+
+# DATABASE CONNECTION
 def get_db_connection():
     conn = sqlite3.connect(DATABASE)
     conn.row_factory = sqlite3.Row
@@ -27,6 +63,7 @@ def get_db_connection():
 
 # DATABASE INITIALIZATION
 def initialize_database():
+
     conn = get_db_connection()
 
     conn.execute("""
@@ -40,6 +77,13 @@ def initialize_database():
         )
     """)
 
+    # CORRECT EXISTING DEPARTMENT NAMES
+    for old_name, new_name in DEPARTMENT_MAPPING.items():
+        conn.execute(
+            "UPDATE students SET department = ? WHERE department = ?",
+            (new_name, old_name)
+        )
+
     conn.commit()
     conn.close()
 
@@ -48,14 +92,29 @@ def initialize_database():
 def add_sample_students():
 
     sample_students = [
-        ("Arun Kumar", "arun.demo@example.com", "CSE", 1, "9000000001"),
-        ("Priya Sharma", "priya.demo@example.com", "IT", 2, "9000000002"),
-        ("Rahul Kumar", "rahul.demo@example.com", "ECE", 3, "9000000003"),
-        ("Sneha Raj", "sneha.demo@example.com", "EEE", 4, "9000000004"),
-        ("Kavin Raj", "kavin.demo@example.com", "IT", 3, "9000000005"),
-        ("Divya S", "divya.demo@example.com", "CSE", 2, "9000000006"),
-        ("Vishal M", "vishal.demo@example.com", "ECE", 1, "9000000007"),
-        ("Meena K", "meena.demo@example.com", "EEE", 4, "9000000008")
+        ("Arun Kumar", "arun.demo@example.com",
+         "Computer Science", 1, "9000000001"),
+
+        ("Priya Sharma", "priya.demo@example.com",
+         "Information Technology", 2, "9000000002"),
+
+        ("Rahul Kumar", "rahul.demo@example.com",
+         "Electronics", 3, "9000000003"),
+
+        ("Sneha Raj", "sneha.demo@example.com",
+         "Electrical", 4, "9000000004"),
+
+        ("Kavin Raj", "kavin.demo@example.com",
+         "Information Technology", 3, "9000000005"),
+
+        ("Divya S", "divya.demo@example.com",
+         "Computer Science", 2, "9000000006"),
+
+        ("Vishal M", "vishal.demo@example.com",
+         "Electronics", 1, "9000000007"),
+
+        ("Meena K", "meena.demo@example.com",
+         "Electrical", 4, "9000000008")
     ]
 
     conn = get_db_connection()
@@ -271,7 +330,10 @@ def export_pdf():
     )
 
     story.append(
-        Paragraph(f"<b>Total Students:</b> {total}", styles["Normal"])
+        Paragraph(
+            f"<b>Total Students:</b> {total}",
+            styles["Normal"]
+        )
     )
 
     story.append(Spacer(1, 15))
@@ -298,11 +360,7 @@ def export_pdf():
     if total == 0:
         table_data.append([
             Paragraph("No student records available.", cell_style),
-            "",
-            "",
-            "",
-            "",
-            ""
+            "", "", "", "", ""
         ])
 
     student_table = Table(
@@ -325,7 +383,8 @@ def export_pdf():
         ("FONTSIZE", (0, 0), (-1, 0), 9),
         ("ALIGN", (0, 0), (-1, 0), "CENTER"),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+        ("GRID", (0, 0), (-1, -1), 0.5,
+         colors.HexColor("#cbd5e1")),
         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [
             colors.white,
             colors.HexColor("#eff6ff")
@@ -366,6 +425,10 @@ def add_student():
             flash("Please fill all fields.", "error")
             return redirect(url_for("add_student"))
 
+        if department not in DEPARTMENTS:
+            flash("Please select a valid department.", "error")
+            return redirect(url_for("add_student"))
+
         try:
             year = int(year)
 
@@ -399,7 +462,8 @@ def add_student():
     return render_template(
         "student_form.html",
         title="Add New Student",
-        student=None
+        student=None,
+        departments=DEPARTMENTS
     )
 
 
@@ -429,6 +493,11 @@ def edit_student(id):
         if not all([name, email, department, year, phone]):
             conn.close()
             flash("Please fill all fields.", "error")
+            return redirect(url_for("edit_student", id=id))
+
+        if department not in DEPARTMENTS:
+            conn.close()
+            flash("Please select a valid department.", "error")
             return redirect(url_for("edit_student", id=id))
 
         try:
@@ -466,7 +535,8 @@ def edit_student(id):
     return render_template(
         "student_form.html",
         title="Edit Student",
-        student=student
+        student=student,
+        departments=DEPARTMENTS
     )
 
 
@@ -488,10 +558,11 @@ def delete_student(id):
     return redirect(url_for("index"))
 
 
+# INITIALIZE DATABASE
+initialize_database()
+add_sample_students()
+
+
 # RUN APPLICATION
 if __name__ == "__main__":
-
-    initialize_database()
-    add_sample_students()
-
     app.run(debug=True)

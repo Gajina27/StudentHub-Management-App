@@ -41,13 +41,11 @@
             <select name="department" required>
                 <option value="">Select Department</option>
 
-                {% for dept in ['Information Technology', 'Computer Science', 'Electronics', 'Mechanical', 'Civil', 'Electrical'] %}
-
+                {% for dept in departments %}
                     <option value="{{ dept }}"
                         {% if student and student.department == dept %}selected{% endif %}>
                         {{ dept }}
                     </option>
-
                 {% endfor %}
 
             </select>
@@ -60,12 +58,10 @@
                 <option value="">Select Year</option>
 
                 {% for y in range(1, 7) %}
-
                     <option value="{{ y }}"
                         {% if student and student.year == y %}selected{% endif %}>
                         Year {{ y }}
                     </option>
-
                 {% endfor %}
 
             </select>

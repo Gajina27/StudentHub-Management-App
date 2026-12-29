@@ -1,3 +1,4 @@
+
 from flask import Flask, render_template, request, redirect, url_for, flash, Response, send_file
 import sqlite3
 import csv
@@ -24,6 +25,7 @@ def get_db_connection():
     return conn
 
 
+# DATABASE INITIALIZATION
 def initialize_database():
     conn = get_db_connection()
 
@@ -42,8 +44,36 @@ def initialize_database():
     conn.close()
 
 
+# ADD SAMPLE STUDENTS
+def add_sample_students():
+
+    sample_students = [
+        ("Arun Kumar", "arun.demo@example.com", "CSE", 1, "9000000001"),
+        ("Priya Sharma", "priya.demo@example.com", "IT", 2, "9000000002"),
+        ("Rahul Kumar", "rahul.demo@example.com", "ECE", 3, "9000000003"),
+        ("Sneha Raj", "sneha.demo@example.com", "EEE", 4, "9000000004"),
+        ("Kavin Raj", "kavin.demo@example.com", "IT", 3, "9000000005"),
+        ("Divya S", "divya.demo@example.com", "CSE", 2, "9000000006"),
+        ("Vishal M", "vishal.demo@example.com", "ECE", 1, "9000000007"),
+        ("Meena K", "meena.demo@example.com", "EEE", 4, "9000000008")
+    ]
+
+    conn = get_db_connection()
+
+    conn.executemany("""
+        INSERT OR IGNORE INTO students
+        (name, email, department, year, phone)
+        VALUES (?, ?, ?, ?, ?)
+    """, sample_students)
+
+    conn.commit()
+    conn.close()
+
+
+# DASHBOARD
 @app.route("/")
 def index():
+
     search = request.args.get("search", "").strip()
 
     conn = get_db_connection()
@@ -60,6 +90,7 @@ def index():
             f"%{search}%",
             f"%{search}%"
         )).fetchall()
+
     else:
         students = conn.execute("""
             SELECT * FROM students
@@ -224,8 +255,12 @@ def export_pdf():
     story = []
 
     story.append(Paragraph("StudentHub", title_style))
+
     story.append(
-        Paragraph("Student Management System - Student Report", subtitle_style)
+        Paragraph(
+            "Student Management System - Student Report",
+            subtitle_style
+        )
     )
 
     story.append(
@@ -315,6 +350,7 @@ def export_pdf():
     )
 
 
+# ADD STUDENT
 @app.route("/add", methods=["GET", "POST"])
 def add_student():
 
@@ -367,6 +403,7 @@ def add_student():
     )
 
 
+# EDIT STUDENT
 @app.route("/edit/<int:id>", methods=["GET", "POST"])
 def edit_student(id):
 
@@ -433,6 +470,7 @@ def edit_student(id):
     )
 
 
+# DELETE STUDENT
 @app.route("/delete/<int:id>", methods=["POST"])
 def delete_student(id):
 
@@ -450,6 +488,10 @@ def delete_student(id):
     return redirect(url_for("index"))
 
 
+# RUN APPLICATION
 if __name__ == "__main__":
+
     initialize_database()
+    add_sample_students()
+
     app.run(debug=True)

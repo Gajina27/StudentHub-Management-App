@@ -1,7 +1,7 @@
 
 # StudentHub – Student Management System
 
-A modern and responsive Student Management System built using Python Flask and SQLite. StudentHub provides an interactive dashboard to manage student records, monitor statistics, visualize academic data, and export reports.
+A modern and responsive Student Management System built using Python Flask and SQLite. StudentHub helps manage student records, monitor academic statistics, visualize student data, and generate downloadable reports through an interactive dashboard.
 
 ## Features
 
@@ -21,13 +21,14 @@ A modern and responsive Student Management System built using Python Flask and S
 
 ## Dashboard Preview
 
-The dashboard provides:
-- Total student count
-- Department statistics
-- Database status
-- Department distribution chart
-- Year-wise student chart
-- Student records management table
+### Dashboard – Top Section
+![Dashboard Top](screenshots/dashboard-top.png)
+
+### Dashboard – Student Records
+![Dashboard Bottom](screenshots/dashboard-bottom.png)
+
+### Add Student Form
+![Add Student](screenshots/add-student.png)
 
 ## Technologies Used
 
@@ -43,12 +44,17 @@ The dashboard provides:
 ## Project Structure
 
 ```text
-Student-Management-System/
+StudentHub-Management-App/
 │
 ├── app.py
 ├── requirements.txt
 ├── .gitignore
 ├── README.md
+│
+├── screenshots/
+│   ├── dashboard-top.png
+│   ├── dashboard-bottom.png
+│   └── add-student.png
 │
 ├── templates/
 │   ├── base.html
@@ -82,7 +88,7 @@ python -m venv venv
 
 ### 4. Activate the Virtual Environment
 
-For Windows:
+For Windows PowerShell:
 
 ```powershell
 .\venv\Scripts\Activate.ps1
@@ -108,7 +114,7 @@ http://127.0.0.1:5000
 
 ## Database
 
-StudentHub uses SQLite for storing student information.
+StudentHub uses SQLite to store student information.
 
 The database and required student table are initialized automatically when the application starts.
 
@@ -116,8 +122,8 @@ The database and required student table are initialized automatically when the a
 
 Student records can be downloaded in two formats:
 
-- CSV – for spreadsheet usage and data analysis.
-- PDF – for printable student reports.
+- **CSV:** Export student records for spreadsheet usage and data analysis.
+- **PDF:** Generate and download printable student reports.
 
 ## Project Purpose
 
@@ -135,6 +141,5 @@ This project was developed to gain practical experience in Python Flask web deve
 
 **Gajina S**
 
-GitHub: [Gajina27](https://github.com/Gajina27)
-
-Project Repository: [StudentHub Management App](https://github.com/Gajina27/StudentHub-Management-App)
+- GitHub: [Gajina27](https://github.com/Gajina27)
+- Project Repository: [StudentHub – Student Management System](https://github.com/Gajina27/StudentHub-Management-App)

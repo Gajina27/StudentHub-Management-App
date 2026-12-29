@@ -1,7 +1,12 @@
-
 # StudentHub – Student Management System
 
 A modern and responsive Student Management System built using Python Flask and SQLite. StudentHub helps manage student records, monitor academic statistics, visualize student data, and generate downloadable reports through an interactive dashboard.
+
+## Live Demo
+
+**Live Website:** [StudentHub – Open Application](https://studenthub-management-app.onrender.com)
+
+**GitHub Repository:** [StudentHub-Management-App](https://github.com/Gajina27/StudentHub-Management-App)
 
 ## Features
 
@@ -18,6 +23,7 @@ A modern and responsive Student Management System built using Python Flask and S
 - Generate and download PDF reports
 - SQLite database integration
 - Responsive and modern user interface
+- Live deployment using Render
 
 ## Dashboard Preview
 
@@ -40,6 +46,7 @@ A modern and responsive Student Management System built using Python Flask and S
 - JavaScript
 - Chart.js
 - ReportLab
+- Render
 
 ## Project Structure
 
@@ -118,12 +125,20 @@ StudentHub uses SQLite to store student information.
 
 The database and required student table are initialized automatically when the application starts.
 
+**Note:** The current Render free deployment does not have persistent disk storage. SQLite data may not survive service restarts or redeployments.
+
 ## Report Generation
 
 Student records can be downloaded in two formats:
 
 - **CSV:** Export student records for spreadsheet usage and data analysis.
 - **PDF:** Generate and download printable student reports.
+
+## Deployment
+
+The application is deployed using Render.
+
+**Live URL:** https://studenthub-management-app.onrender.com
 
 ## Project Purpose
 
@@ -135,7 +150,7 @@ This project was developed to gain practical experience in Python Flask web deve
 - Role-based access control
 - Student profile images
 - Advanced filtering and sorting
-- Cloud deployment
+- Persistent cloud database integration
 
 ## Author
 
